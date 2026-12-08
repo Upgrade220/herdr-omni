@@ -96,8 +96,11 @@ class Tabs extends View {
   command(command) {
     if (command === "overflow") return this.openActions(this.toolbar().overflow);
     if (!command.startsWith("button:")) return;
-    const entry = this.entries().find((button) => button.id === command.slice(7));
+    const id = command.slice(7);
+    const entry = this.entries().find((button) => button.id === id);
     if (entry) this.act(entry.action);
+    // The command palette offers every known panel; this layout may not have one of them.
+    else notify({ title: "Better Tabs", body: `This layout has no "${id}" button.`, level: "warning" });
   }
 
   act(action) {

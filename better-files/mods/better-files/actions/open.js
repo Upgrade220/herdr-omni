@@ -56,13 +56,13 @@ export const openMethods = {
     if (live.length !== Object.keys(entries).length) setShared(VIEWERS, Object.fromEntries(live));
   },
 
-  newViewer(file, space, preview) {
+  newViewer(file, space, preview, goto = null) {
     const id = `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     // Tabs that aren't this one, so it can tell its own when it opens.
     const others = panes()
       .filter((p) => p.mod === "better-files")
       .map((p) => p.tab);
-    this.setViewer(id, { space, file, preview, tab: null, others, at: Date.now() });
+    this.setViewer(id, { space, file, preview, tab: null, others, at: Date.now(), ...(goto ? { goto } : {}) });
     run("tab.new", {
       space,
       name: baseName(file.path),
@@ -73,23 +73,26 @@ export const openMethods = {
   },
 
   // A click: already open goes to that tab, otherwise it's shown in the shared one.
-  openFile(file, cx) {
-    const space = spaces().find((s) => s.active)?.id;
+  // `space` (default the shown one) and `line` come from a terminal link (link.js): the viewer
+  // then scrolls to that line, each time it's asked (`goto.at`).
+  openFile(file, cx, { space = spaces().find((s) => s.active)?.id, line = null } = {}) {
     if (!space) return;
+    const goto = line ? { line, at: Date.now() } : null;
     const viewers = this.liveViewers(space);
     const open = viewers.find(([, entry]) => entry.file?.path === file.path);
     if (open) {
+      if (goto) this.setViewer(open[0], { goto });
       if (open[1].tab) run("tab.select", { id: open[1].tab });
     } else {
       const shared_ = viewers.find(([, entry]) => entry.preview);
       if (shared_) {
         const [id, entry] = shared_;
-        this.setViewer(id, { file });
+        this.setViewer(id, { file, goto });
         if (entry.tab) {
           run("tab.rename", { id: entry.tab, name: baseName(file.path) });
           run("tab.select", { id: entry.tab });
         }
-      } else this.newViewer(file, space, true);
+      } else this.newViewer(file, space, true, goto);
     }
     cx?.notify();
   },

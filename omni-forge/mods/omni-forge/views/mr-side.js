@@ -4,8 +4,8 @@
 // new tab named MRs); the Full button opens that tab on its MRs tab. Both close the side panel.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, focused, panes, spaces, layout, setShared, notify, checking, run as runCommand } from "herdr";
-import { spaceFullTabs, sideVisible, sidePanelId, OPEN, MRS_KEY, MOD, mrKey } from "./locate.js";
+import { theme, focused, panes, spaces, layout, setShared, notify, checking, run as runCommand, window as appWindow } from "herdr";
+import { spaceFullTabs, sideVisible, windowShown, sidePanelId, OPEN, MRS_KEY, MOD, mrKey } from "./locate.js";
 import { RepoView } from "./repo.js";
 import { openNewMrDialog } from "./new-mr.js";
 import { MrList } from "./mr-list.js";
@@ -27,7 +27,7 @@ export class MrSideView extends RepoView {
   }
 
   pollVisible() {
-    return sideVisible(layout(), "mrs");
+    return windowShown(appWindow()) && sideVisible(layout(), "mrs");
   }
 
   tick(cx) {

@@ -16,8 +16,9 @@
 // files/model.js says what the data means; views/ui.js holds every look but the token
 // colours: syntax.js colours the file view's code, and Better Changes has the same file.
 import { View } from "gpui-kit";
-import { InputState, ScrollHandle, TextareaState } from "gpui-base";
-import { nextCommand, props, setShared, shared, spaces } from "herdr";
+import { InputState, ScrollHandle, TextareaState, VirtualListScrollHandle } from "gpui-base";
+import { nextCommand, props, setShared, shared, spaces, window as appWindow } from "herdr";
+import { everyShown, windowShown } from "./shown.js";
 import { loadSettings, duration } from "./settings.js";
 import { followFileIcons } from "./files/file-icons.js";
 import { readMethods } from "./files/reads.js";
@@ -71,6 +72,11 @@ class BetterFiles extends View {
     this.openHunks = new Set();
     // The preview's position, so an `#anchor` link can scroll it. A handle must be made here.
     this.previewScroll = ScrollHandle.new();
+    // The rows' position, so a terminal link's line (goto) can be scrolled to; that line is marked.
+    this.linesScroll = VirtualListScrollHandle.new();
+    this.gotoAt = null;
+    this.gotoLine = null;
+    this.markLine = null;
     this.syncViewer(cx);
     cx.timer.every(SYNC_MS, (cx) => this.syncViewer(cx));
     cx.spawn(async (cx) => {
@@ -86,10 +92,11 @@ class BetterFiles extends View {
         this.text = undefined;
         this.readFile(cx);
       }
-      cx.timer.every(Math.max(500, duration(settings.refresh.file, 2000)), (cx) => {
+      // Re-reading the file and its git hunks waits while the window is off screen.
+      everyShown(cx, Math.max(500, duration(settings.refresh.file, 2000)), (cx) => {
         this.readFile(cx);
         this.readHunks(cx);
-      });
+      }, () => windowShown(appWindow()));
     });
   }
 
@@ -129,7 +136,7 @@ class BetterFiles extends View {
       const { settings, problems } = await loadSettings("better-files", DEFAULT_SETTINGS);
       for (const problem of problems) console.warn(`better-files mod.json settings: ${problem}`);
       this.findEditors(cx, Array.isArray(settings.editors) ? settings.editors : []);
-      cx.timer.every(Math.max(1000, duration(settings.refresh.tree, 10000)), (cx) => this.refresh(cx));
+      everyShown(cx, Math.max(1000, duration(settings.refresh.tree, 10000)), (cx) => this.refresh(cx), () => windowShown(appWindow()));
     });
     cx.spawn(async (cx) => {
       // "focus" gives the tree the keyboard, for a key bound to better-files.focus.

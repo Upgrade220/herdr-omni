@@ -13,6 +13,7 @@ This copy is adapted from [rabeeh-ta/herdr-git-graph](https://github.com/rabeeh-
 - **⤢ Full** opens a "Git" tab with the changes beside the graph.
 - **File icons** come from better-icons when it is installed.
 - **Updates.** Run `scripts/upstream.sh sync git-graph`, then `git-graph/sync.sh`.
+- **Paused while hidden.** The 15-second poll (remote spaces, Manygit, read-ahead) waits while Herdr's window is off screen and catches up within a second of it showing again.
 
 A commit graph for the [Herdr](https://herdr.dev) desktop app, in the spirit of
 VS Code's [Git Graph](https://github.com/mhutchie/vscode-git-graph) extension:

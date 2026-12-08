@@ -233,3 +233,23 @@ test("nextLoc with a space: the first location ignores last-loc and focus from a
   const own = nextLoc({ loc: null, space: "s1", lastLoc: { cwd: "/w/repo-b", machine: null, branch: "dev" } }, at2("pf", "F", "s1"));
   assert.equal(own.move.cwd, "/w/repo-b"); // last-loc in its own space still counts
 });
+
+test("windowShown: a window reported not visible pauses polling; none (a check) doesn't", () => {
+  assert.equal(L.windowShown({ visible: true }), true);
+  assert.equal(L.windowShown({ visible: false }), false);
+  assert.equal(L.windowShown(null), true);
+});
+
+test("isVisible: a full tab isn't visible while the window is off screen", () => {
+  const panes = [{ pane: "pf", tab: "F", terminal: null, mod: "omni-forge" }];
+  assert.equal(isVisible({ focused: { space: "s", tab: "F" }, panes, windowActive: true, windowVisible: false, ownTab: "F" }), false);
+  assert.equal(isVisible({ focused: { space: "s", tab: "F" }, panes, windowActive: true, windowVisible: true, ownTab: "F" }), true);
+});
+
+test("viewOf: props.view picks the part; opened bare as an overlay (the palette's New PR), the new-PR dialog for here", () => {
+  assert.equal(L.viewOf({ view: "full" }), "full");
+  assert.equal(L.viewOf({ view: "new-mr", overlay: "o1" }), "new-mr");
+  assert.equal(L.viewOf({ overlay: "o1" }), "new-mr-here");
+  assert.equal(L.viewOf({}), "side");
+  assert.equal(L.viewOf(null), "side");
+});

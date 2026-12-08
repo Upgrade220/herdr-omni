@@ -101,6 +101,7 @@ function harness() {
     "git/checkouts.js",
     "views/find-node.js",
     "views/ui.js",
+    "shown.js",
     "views/spaces.js",
   ]) {
     const source = fs
@@ -528,6 +529,7 @@ test("real Git metadata groups a worktree beneath its main checkout", async () =
 test("package is standalone with local icons and no layout or helper dependency", () => {
   const source = [
     "main.js",
+    "shown.js",
     "views/spaces.js",
     "views/tab-label.js", "views/agents.js",
     "views/footer.js",

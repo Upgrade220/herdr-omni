@@ -5,9 +5,9 @@
 // since the full tab has everything the list does.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, focused, panes, spaces, layout, setShared, checking, run as runCommand } from "herdr";
+import { theme, focused, panes, spaces, layout, setShared, checking, run as runCommand, window as appWindow } from "herdr";
 import { watchKey } from "../ci/watch.js";
-import { spaceFullTabs, sideVisible, sidePanelId, OPEN, RUNS_KEY, MOD, TAB_NAME } from "./locate.js";
+import { spaceFullTabs, sideVisible, windowShown, sidePanelId, OPEN, RUNS_KEY, MOD, TAB_NAME } from "./locate.js";
 import { RepoView } from "./repo.js";
 import { statusIcon, statusPill, pill, button, busyState, message, errorState } from "./ui.js";
 import { dur } from "./runs.js";
@@ -22,7 +22,7 @@ export class SideView extends RepoView {
 
   // Shown when the layout shows the side block (not hidden, the active child of its stacks).
   pollVisible() {
-    return sideVisible(layout());
+    return windowShown(appWindow()) && sideVisible(layout());
   }
 
   // Hidden, only the location and the watch tick run; the list waits until the panel shows.

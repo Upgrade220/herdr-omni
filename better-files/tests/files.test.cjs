@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.join(__dirname, '../mods/better-files');
-const FILES = ['settings.js', 'theme-code.js', 'files/model.js', 'files/diff-handoff.js', 'files/file-icons.js', 'files/filter.js', 'views/ui.js', 'files/shell.js', 'files/git-extras.js', 'files/recent.js', 'files/expand.js', 'files/reads.js', 'actions/open.js', 'actions/outside.js', 'actions/agents.js', 'actions/menus.js', 'views/tree.js', 'views/filter.js', 'views/tools.js', 'views/keys.js', 'views/viewer.js', 'views/context-menu.js', 'views/git.js', 'views/recent.js', 'main.js'];
+const FILES = ['settings.js', 'shown.js', 'theme-code.js', 'files/model.js', 'files/link-target.js', 'files/diff-handoff.js', 'files/file-icons.js', 'files/filter.js', 'views/ui.js', 'files/shell.js', 'files/git-extras.js', 'files/recent.js', 'files/expand.js', 'files/reads.js', 'actions/open.js', 'actions/outside.js', 'actions/agents.js', 'actions/menus.js', 'views/tree.js', 'views/filter.js', 'views/tools.js', 'views/keys.js', 'views/viewer.js', 'views/context-menu.js', 'views/git.js', 'views/recent.js', 'main.js'];
 // syntax.js keeps a scope of its own, as a module does: its languageOf isn't model.js's.
 const lexer = fs.readFileSync(path.join(root, 'syntax.js'), 'utf8').replace(/^export /gm, '');
 const source = `const { highlightLines, tokenizeLine, syntaxColors, CODE_COLORS, languageOf: lexerLanguage, WHOLE_FILE_LINES, fenceLanguage } = (() => {\n${lexer}\nreturn { highlightLines, tokenizeLine, syntaxColors, CODE_COLORS, languageOf, WHOLE_FILE_LINES, fenceLanguage };\n})();\n`
@@ -73,10 +73,10 @@ function world({ pictures = {}, spaceFolder = '/repo', focusOn = null, storage =
   const state = (o = {}) => ({ text: o.value ?? '', opts: o, sets: 0, handlers: {}, value() { return this.text; }, set_value(v) { this.text = v; this.sets++; this.handlers.change?.({}, cx); }, on(ev, fn) { this.handlers[ev] = fn; }, focus() { take(this); }, get focused() { return holder === this; }, release() { this.released = true; } });
   const context = {
     View: class {}, div: el, svg: (p) => { const e = el(); e.svgPath = p; e.child(`svg:${p}`); return e; }, image: (p) => { const e = el(); e.child(`image:${p}`); return e; }, h_flex: el, v_flex: el,
-    Popover: { new: (id) => el().id(id) }, Textarea: { new: () => el() }, TextareaState: { new: state }, Input: { new: () => el() }, InputState: { new: state }, ScrollHandle: { new: () => ({ scroll_to_item: (i) => scrolled.push(i) }) },
+    Popover: { new: (id) => el().id(id) }, Textarea: { new: () => el() }, TextareaState: { new: state }, Input: { new: () => el() }, InputState: { new: state }, ScrollHandle: { new: () => ({ scroll_to_item: (i) => scrolled.push(i) }) }, VirtualListScrollHandle: { new: () => ({ scroll_to_item: (i, how) => scrolled.push(['list', i, how]) }) },
     Scrollbar: { vertical: () => el() }, TextView: { markdown: (id, text) => el().id(id).child(`md:${text}`) }, v_virtual_list: (_id, count, sizes, key, render) => { const e = el().id('viewer-list'); if (Array.isArray(sizes) && sizes.length !== count) throw new Error('sizes'); for (let i = 0; i < count; i++) key(i); e.children(render({ start: 0, end: Math.min(count, 60) })); return e; }, Editor: { new: (s) => el().child(s.text) }, EditorState: { new: (o) => { const s = state(o); context.lastCode = s; return s; } },
     theme: () => new Proxy({}, { get: (_t, k) => `#${String(k)}` }),
-    settings: () => ({ font_family: 'Code', font_size: 14 }), window: () => ({ platform: 'macos' }),
+    settings: () => ({ font_family: 'Code', font_size: 14 }), window: () => ({ platform: 'macos' }), appWindow: () => ({ platform: 'macos', visible: true }),
     props: () => ({ mode, viewer, file, target, space: 's', overlay: 'ov1' }),
     // Space `s` is the active one; a pane with `space` set puts its tab in that space instead.
     // A focused file tab (`focusOn`) is its space's shown tab.
@@ -1672,4 +1672,34 @@ test('Recent on another machine says it is not available there', async () => {
   click(near, 'files-tab-recent');
   await near.flush();
   assert.match(strings(near.mod.render()), /Files that change here show up in this list\./);
+});
+
+test('opening at a line (a terminal link) asks the viewer to go there, new or already open', async () => {
+  const file = { path: '/repo/a.md', root: '/repo', on: null };
+  const h = await ready();
+  h.mod.openFile(file, h.cx, { space: 's', line: 12 });
+  const made = viewers(h).find((v) => v.file.path === '/repo/a.md');
+  assert.equal(made.goto.line, 12);
+  const open = await ready({ sharedInit: { 'better-files.viewers': { v: { space: 's', tab: 'tab7', file, preview: false } } } });
+  open.live.panes.push({ pane: 'p7', tab: 'tab7', mod: 'better-files' });
+  open.mod.openFile(file, open.cx, { space: 's', line: 30 });
+  assert.equal(open.store.get('better-files.viewers').v.goto.line, 30);
+  assert.deepEqual(open.ran.at(-1), ['tab.select', { id: 'tab7' }]);
+});
+
+test('a viewer asked to go to a line scrolls its rows there once, and marks that line', async () => {
+  const file = { path: '/repo/a.ts', root: '/repo', on: null };
+  const text = Array.from({ length: 80 }, (_, i) => `const x${i + 1} = ${i + 1};`).join('\n');
+  const h = world({ mode: 'viewer', viewer: 'v', file, texts: { '/repo/a.ts': text }, status: '', sharedInit: { 'better-files.viewers': { v: { space: 's', file, tab: null, at: Date.now(), goto: { line: 42, at: 1 } } } } });
+  await h.flush();
+  h.tick();
+  await h.flush();
+  h.tick();
+  assert.deepEqual(h.scrolled.filter((s) => Array.isArray(s)), [['list', 41, 'center']]);
+  const tree = h.mod.render();
+  const row = find(tree, 'viewer-line-41');
+  assert.ok(row?.border, 'the line is marked');
+  assert.notEqual(row.border, find(tree, 'viewer-line-40').border, 'only that line');
+  h.tick();
+  assert.equal(h.scrolled.filter((s) => Array.isArray(s)).length, 1, 'only once per request');
 });

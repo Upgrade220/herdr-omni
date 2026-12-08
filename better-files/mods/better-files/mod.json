@@ -2,5 +2,11 @@
   "$schema": "./mod.schema.json",
   "version": "1.6.1",
   "place": "none",
-  "title": "Better Files"
+  "title": "Better Files",
+  "link_handlers": [
+    {
+      "kind": "file",
+      "pattern": "."
+    }
+  ]
 }

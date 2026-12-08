@@ -3,7 +3,8 @@
 // a pane. Labels take double-clicks (checkout) and right-clicks (menus).
 import { div, svg, PathBuilder } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list } from "gpui-base";
-import { spaces, panes, focused, layout, exec, watchFolder, theme, settings, props, shared, setShared, openOverlay, home, notify, knownAgents, updates, run as runCommand } from "herdr";
+import { spaces, panes, focused, layout, exec, watchFolder, theme, settings, props, shared, setShared, openOverlay, home, notify, knownAgents, updates, run as runCommand, window as appWindow } from "herdr";
+import { everyShown, windowShown } from "./shown.js";
 import { layoutLanes } from "./lanes.js";
 import { READ, STATUS, UNCOMMITTED, LABEL, logArgs, parseLog, parseStatus, withUncommitted, labelsOf, hitLabel,
   menuFor, menuHeight, fileArgs, joinFiles } from "./git.js";
@@ -185,7 +186,8 @@ export class Graph {
     cx.timer.after(1500, (cx) => this.warm(cx));
     // Remote spaces can't be watched: poll them gently. New folders get read ahead.
     // The Manygit list re-reads too: edits in a working tree don't touch .git.
-    cx.timer.every(15000, (cx) => { if (!this.watching || this.state === "workspace") this.refresh(cx, true, true); this.warm(cx); check(); });
+    // Waits while the window is off screen, and catches up when it shows again.
+    everyShown(cx, 15000, (cx) => { if (!this.watching || this.state === "workspace") this.refresh(cx, true, true); this.warm(cx); check(); }, () => windowShown(appWindow()));
     check();
   }
 

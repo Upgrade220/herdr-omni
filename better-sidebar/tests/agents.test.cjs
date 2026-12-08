@@ -80,7 +80,7 @@ function read(file) {
 
 function load(h, file, name) {
   if (!h.kitLoaded) {
-    vm.runInContext(read("views/find-node.js") + read("views/ui.js") + read("views/tab-label.js"), h.context);
+    vm.runInContext(read("shown.js") + read("views/find-node.js") + read("views/ui.js") + read("views/tab-label.js"), h.context);
     h.kitLoaded = true;
   }
   const source = read(file);
@@ -291,4 +291,19 @@ test("group by prefix ignores an unnamed tab's live title", () => {
   const order = rows(tree);
   assert.ok(order.indexOf("ag-t7") > order.indexOf("prefix-none"), JSON.stringify(order));
   assert.match(strings(find(tree, "ag-t7")), /PR-77 review/, "the row still shows the title");
+});
+
+test("an agent's time in its state comes from Herdr's since when given, else the sidebar's own stamp", () => {
+  const { mod } = agents("priority");
+  mod.changed = { t1: { s: "blocked", at: 5000 } };
+  assert.equal(mod.since({ address: "t1", since: 9000 }), 9000);
+  assert.equal(mod.since({ address: "t1", since: null }), 5000);
+  assert.equal(mod.since({ address: "t9" }), 0);
+});
+
+test("an agent row is called by its pane's name when someone named the pane", () => {
+  const { h, mod } = agents("priority");
+  h.live.agents = h.live.agents.map((a) => (a.address === "t2" ? { ...a, pane_name: "migrations" } : a));
+  const text = strings(mod.render(cx));
+  assert.match(text, /migrations/);
 });

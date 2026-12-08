@@ -51,10 +51,17 @@ export function spaceFullTabs(panes, spaces, spaceId) {
   return tabs.map((t) => t.id).filter((id) => full.has(id));
 }
 
-// Full is visible when the focused tab is its own tab (`ownTab`, once known: see full.js). Before
-// that, panes() carries no props, so with several full tabs any of them counts; with none found,
-// the window being active decides.
-export function isVisible({ focused, panes, windowActive, ownTab = null }) {
+// window()?.visible: false while Herdr's window is off screen (minimized, covered, another Space,
+// display asleep). No window (a check) counts as shown.
+export function windowShown(win) {
+  return win?.visible !== false;
+}
+
+// Full is visible when the window is on screen and the focused tab is its own tab (`ownTab`, once
+// known: see full.js). Before that, panes() carries no props, so with several full tabs any of them
+// counts; with none found, the window being active decides.
+export function isVisible({ focused, panes, windowActive, windowVisible = true, ownTab = null }) {
+  if (windowVisible === false) return false;
   if (ownTab) return Boolean(focused) && focused.tab === ownTab;
   const tabs = fullTabs(panes);
   if (tabs.length === 0) return Boolean(windowActive);
@@ -160,6 +167,13 @@ export function mayTakeOpen(asked, { focused, panes, ownTab }) {
   if (ownTab) return ownTab === asked.tab;
   const tabs = fullTabs(panes);
   return tabs.length === 1 && tabs[0] === asked.tab;
+}
+
+// Which part a copy shows: props.view, or, opened bare as an overlay (the palette's New PR runs
+// mod.open with no props), the New PR dialog for the focused terminal's repo.
+export function viewOf(p) {
+  if (p?.view) return p.view;
+  return p?.overlay ? "new-mr-here" : "side";
 }
 
 // The id to hide to close the side view's panel: the side block's nearest ancestor (or the block

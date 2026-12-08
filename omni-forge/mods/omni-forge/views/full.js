@@ -21,7 +21,7 @@ import { MrList } from "./mr-list.js";
 import { MrPage } from "./mr-page.js";
 import { Tabs } from "./tabs.js";
 import { followThemeCode } from "../code/theme-code.js";
-import { parseOpen, isVisible, mayTakeOpen, fullTabs, fullTabSpace, nextLoc, OPEN, LAST_LOC, RUNS_KEY, MRS_KEY } from "./locate.js";
+import { parseOpen, isVisible, windowShown, mayTakeOpen, fullTabs, fullTabSpace, nextLoc, OPEN, LAST_LOC, RUNS_KEY, MRS_KEY } from "./locate.js";
 import { RepoView, sameRepo } from "./repo.js";
 import { statusIcon, runPills, button, busyState, message, errorState, tabPill } from "./ui.js";
 
@@ -138,7 +138,7 @@ export class FullView extends RepoView {
   }
 
   visible() {
-    return isVisible({ focused: focused(), panes: panes(), windowActive: appWindow().active, ownTab: this.ownTab });
+    return isVisible({ focused: focused(), panes: panes(), windowActive: appWindow().active, windowVisible: windowShown(appWindow()), ownTab: this.ownTab });
   }
 
   // ---- polling -----------------------------------------------------------------

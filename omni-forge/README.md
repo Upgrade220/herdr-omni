@@ -95,6 +95,11 @@ After editing, check that there's no `layouts/<name>.error` file. The full tab o
 herdr-app do tab.new '{"mod":"omni-forge","props":{"view":"full"}}'
 ```
 
+## Herdr 0.1.18+ extras
+
+- **Command palette:** *New pull request* opens the New PR dialog for the focused terminal's repository (`mod.open omni-forge`: opened bare, the mod shows `new-mr-here`, which finds the repo and hands over to the usual dialog). The CI and PRs panels are in the palette through better-tabs.
+- **Paused while hidden:** run and MR lists and live job logs wait while Herdr's window is off screen (`window().visible`) and load at once when it shows again. Watched runs keep being checked, so their notifications still come.
+
 ## Limits
 
 - One repository at a time: the one the focused terminal is in. Focusing a mod pane or the full tab keeps the last one.

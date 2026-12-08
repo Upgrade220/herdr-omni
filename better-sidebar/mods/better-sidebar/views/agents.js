@@ -18,6 +18,7 @@ import {
   window,
   layout,
 } from "herdr";
+import { everyShown, windowShown } from "../shown.js";
 import { findNode } from "./find-node.js";
 import { tabLabel } from "./tab-label.js";
 import { STACK, LISTS, filesShowing } from "./switcher-state.js";
@@ -129,10 +130,11 @@ function agentGroupName() {
   };
 }
 
-// What a row calls an agent: its tab's title, or failing that its own.
+// What a row calls an agent: the name someone gave its pane, else its tab's title, else its own.
 function agentLabel() {
   const tabs = spaces().flatMap((s) => s.tabs);
   return (a) => {
+    if (a.pane_name) return a.pane_name;
     const tab = tabs.find((candidate) => candidate.id === a.tab);
     return tab ? title(tab) : a.title || a.program?.name || "";
   };
@@ -159,7 +161,8 @@ export class Agents {
     // Each agent's last state and when it changed (ms), kept across restarts.
     this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
     this.pins = JSON.parse(localStorage.getItem("pins") ?? "[]");
-    cx.timer.every(30000, (cx) => cx.notify());
+    // Redraws the "for how long" times; waits while the window is off screen.
+    everyShown(cx, 30000, (cx) => cx.notify(), () => windowShown(window()));
   }
 
   // Stamps agents whose state changed. Done and idle count as one: looking at a
@@ -195,8 +198,10 @@ export class Agents {
     if (kept.length !== this.pins.length) this.setPins(kept);
   }
 
+  // When its state last changed: Herdr's own record (kept by the core, so right across restarts
+  // and changes the sidebar didn't see), else the sidebar's stamp.
   since(a) {
-    return this.changed[a.address]?.at ?? 0;
+    return a.since ?? this.changed[a.address]?.at ?? 0;
   }
 
   // Looking at a done agent makes it idle; it stays with Done until you leave

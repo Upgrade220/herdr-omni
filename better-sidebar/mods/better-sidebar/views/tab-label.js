@@ -1,7 +1,7 @@
 // herdr-omni: what a tab is called on screen. A tab someone named keeps its name; one nobody
-// named (Herdr calls it "1", "2") shows its lead pane's terminal title when that says something
-// specific, else its program's name (zsh too), else a mod pane's title. Display only: nothing
-// is renamed. Pure, and kept identical in Better Tabs' views/tab-label.js.
+// named (Herdr calls it "1", "2") shows the name someone gave its lead pane, else that pane's
+// terminal title when it says something specific, else its program's name (zsh too), else a mod
+// pane's title. Display only: nothing is renamed. Pure, and kept identical in Better Tabs' views/tab-label.js.
 
 // Leading symbols are status decorations (Claude Code's spinning ✳ and the like).
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
@@ -24,6 +24,7 @@ export function tabLabel(tab, panes) {
   // The + menu names an agent's tab after the agent: that name says no more than a number.
   if (tab.named && !(lead && tab.name === lead.program?.name)) return tab.name;
   if (lead) {
+    if (lead.name) return lead.name;
     // Paths are judged before cleaning: the cleaner would eat a leading "~/" or "/".
     const raw = (lead.title ?? "").trim();
     const title = clean(raw);

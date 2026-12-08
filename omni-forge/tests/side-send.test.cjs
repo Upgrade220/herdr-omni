@@ -24,6 +24,7 @@ function sideSetup({ panes = [term, full], focus = { space: "s1", tab: "A", pane
     panes: () => env.panes,
     spaces: () => spaces,
     layout: () => env.tree,
+    appWindow: () => ({ visible: env.visible !== false }),
     shared: (k) => env.shared[k],
     setShared: (k, v) => { env.shared[k] = v; },
     notify: () => {},
@@ -77,6 +78,19 @@ test("side tick: the list polls only while the layout shows the side block; watc
   await settle();
   assert.equal(env.lists, 0);
   env.tree = panelTree("ci");
+  view.tick(cx);
+  await settle();
+  assert.equal(env.lists, 1);
+});
+
+test("side tick: with the window off screen the list waits, the watches still run, and it catches up on return", async () => {
+  const { view, env, cx, settle } = sideSetup();
+  env.visible = false;
+  view.tick(cx);
+  await settle();
+  assert.equal(env.lists, 0);
+  assert.equal(env.shared["omni-forge.watch-owner"].id, view.id); // notifications keep coming
+  env.visible = true;
   view.tick(cx);
   await settle();
   assert.equal(env.lists, 1);

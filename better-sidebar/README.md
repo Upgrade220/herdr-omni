@@ -134,3 +134,6 @@ A block with `"props": { "view": "switcher" }` draws the lists' tabs plus Files,
 - Bind a key to `better-sidebar.files` to show Files and give its tree the keyboard (`better-files.focus`). The included `keys.json` binds **Cmd+Shift+E**: `"cmd-shift-e": "better-sidebar.files"`. It does nothing while the whole sidebar is hidden: show the sidebar first (**Cmd+B**, `layout.toggle:sidebar`).
 
 Without a `sidebar-body` stack nothing changes. Code: `views/switcher.js`, `views/switcher-state.js`; tests: `tests/switcher.test.cjs` and the end of `tests/lists.test.cjs`.
+- An agent's "for how long" comes from Herdr's own `since` (Herdr 0.1.19+, kept by the core), falling back to the sidebar's stamps.
+- A pane someone renamed (pane menu › Rename) names its agent's row, and an unnamed tab's label (shared `tab-label.js`).
+- Machine checks, new-checkout scans and the clock redraw wait while Herdr's window is off screen.

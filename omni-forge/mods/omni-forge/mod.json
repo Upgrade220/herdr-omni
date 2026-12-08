@@ -1,5 +1,9 @@
 {
   "place": "none",
   "title": "omni-forge",
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "overlay": { "width": 380, "height": 150 },
+  "palette": [
+    { "title": "New pull request", "command": "mod.open", "args": { "name": "omni-forge" }, "words": "PR MR merge request create omni-forge" }
+  ]
 }

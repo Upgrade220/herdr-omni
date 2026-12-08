@@ -24,6 +24,7 @@ function setup({ panes = [term, full] } = {}) {
     panes: () => env.panes,
     spaces: () => spaces,
     layout: () => env.tree,
+    appWindow: () => ({ visible: env.visible !== false }),
     shared: (k) => env.shared[k],
     setShared: (k, v) => { env.shared[k] = v; },
     notify: () => {},

@@ -20,6 +20,7 @@ import {
 import { WHOLE_FILE_LINES, fenceLanguage, highlightLines, languageOf as lexerLanguage, tokenizeLine } from "../syntax.js";
 import { codeColorsFrom } from "../theme-code.js";
 import { viewerEntries } from "../actions/open.js";
+import { rowOfLine } from "../files/link-target.js";
 import { BUSY, pickCopyImage, pickRm } from "../files/shell.js";
 import { editorId, foundEditors } from "../actions/outside.js";
 import { fileIcon, isLight } from "../files/file-icons.js";
@@ -106,10 +107,12 @@ export const viewerMethods = {
 
   syncViewer(cx) {
     this.claimTab();
-    const file = this.viewerEntry()?.file ?? this.viewerFile;
+    const entry = this.viewerEntry();
+    const file = entry?.file ?? this.viewerFile;
     if (!file) return;
     if (file.path !== this.file?.path) {
       this.file = file;
+      this.markLine = null;
       this.text = undefined;
       this.problem = null;
       this.code?.release();
@@ -120,7 +123,30 @@ export const viewerMethods = {
       this.readHunks(cx);
       cx.notify();
     }
+    // A terminal link asked for a line (openFile's goto): scroll there once the text is in.
+    if (entry?.goto && entry.goto.at !== this.gotoAt) {
+      this.gotoAt = entry.goto.at;
+      this.gotoLine = entry.goto.line;
+    }
+    this.applyGoto(cx);
     this.publishHead();
+  },
+
+  applyGoto(cx) {
+    const line = this.gotoLine;
+    if (!line || this.text === undefined || this.problem) return;
+    this.gotoLine = null;
+    this.markLine = line;
+    if (this.gutterOn) {
+      const index = rowOfLine(buildRows(this.fileLines(), this.hunks ?? [], this.openHunks), line);
+      if (index !== null) this.linesScroll?.scroll_to_item(index, "center");
+    } else if (this.code) {
+      // The editor: put the cursor at the line's start (UTF-16 offsets, as JS strings count).
+      const lines = (this.text ?? "").split("\n");
+      const at = lines.slice(0, Math.min(line, lines.length) - 1).reduce((n, l) => n + l.length + 1, 0);
+      this.code.set_selected_range({ start: at, end: at });
+    }
+    cx.notify();
   },
 
   // Asked on every check, not just when the text changes: a commit clears marks without
@@ -261,6 +287,7 @@ export const viewerMethods = {
     )
       // A handler per list, not per row: Herdr's virtual lists allow no handlers in a row.
       .on_item_click((key, cx) => this.toggleChange(rows.find((row) => row.key === key), cx))
+      .track_scroll(this.linesScroll)
       .size_full();
     const widest = lines.reduce((most, line) => Math.max(most, line.length), 0);
     return div()
@@ -361,6 +388,8 @@ export const viewerMethods = {
       .w_full()
       .items_center()
       .when(Boolean(color), (el) => el.bg(`${color?.slice(0, 7)}26`))
+      // The line a terminal link pointed at (applyGoto).
+      .when(!old && row.number === this.markLine, (el) => el.border_1().border_color(t.accent))
       .when(Boolean(row.hunk?.old.length), (el) => el.cursor_pointer())
       .child(
         div()

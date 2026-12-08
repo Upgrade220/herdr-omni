@@ -6,7 +6,8 @@
 // Lines render through a virtual list with a fixed row height, so a 2 MB log stays cheap.
 import { div } from "gpui-kit";
 import { v_flex, h_flex, v_virtual_list, VirtualListScrollHandle, Scrollbar } from "gpui-base";
-import { theme, settings, props, checking } from "herdr";
+import { theme, settings, props, checking, window as appWindow } from "herdr";
+import { windowShown } from "./locate.js";
 import { providerFor } from "../forge/providers.js";
 import { cleanLog, findJob } from "../ci/log.js";
 
@@ -25,7 +26,8 @@ export class LogView {
     this.setup((given && Object.keys(given).length ? given : props()) ?? {});
     if (checking()) return;
     this.refresh(cx);
-    cx.timer.every(POLL_MS, (cx) => { if (this.live) this.refresh(cx); });
+    // A live job log streams only while the window is on screen.
+    cx.timer.every(POLL_MS, (cx) => { if (this.live && windowShown(appWindow())) this.refresh(cx); });
   }
 
   // onStatus(status): the job's status as each refresh learns it, so the owner's tab can show it.

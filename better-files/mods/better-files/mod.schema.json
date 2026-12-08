@@ -115,6 +115,28 @@
           "default": "preview"
         }
       }
+    },
+    "link_handlers": {
+      "type": "array",
+      "description": "Terminal link rules (Herdr 0.1.17+): kind url or file, pattern a Rust regex.",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "pattern"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "url",
+              "file"
+            ]
+          },
+          "pattern": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

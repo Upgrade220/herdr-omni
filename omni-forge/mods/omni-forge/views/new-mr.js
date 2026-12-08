@@ -9,7 +9,8 @@ import {
   theme, props, exec, notify, openOverlay, closeOverlay, checking, setShared, focused, panes, spaces, layout, run as runCommand,
 } from "herdr";
 import { providerFor } from "../forge/providers.js";
-import { spaceFullTabs, sidePanelId, OPEN, MOD, mrKey } from "./locate.js";
+import { spaceFullTabs, sidePanelId, OPEN, MOD, mrKey, terminalLoc, fallbackLoc } from "./locate.js";
+import { detectRepo } from "../forge/detect.js";
 import { mrNumber } from "./mrs.js";
 import { PeoplePicker } from "./people.js";
 import { button, mono } from "./ui.js";
@@ -34,6 +35,35 @@ export function openNewMrDialog({ repo, loc }) {
       loc: { cwd: loc?.cwd ?? null, machine: loc?.machine ?? null, branch: loc?.branch ?? null },
     },
   });
+}
+
+// The palette's New PR (mod.open omni-forge): finds the focused terminal's folder and repository,
+// then opens the usual New PR dialog for them and closes itself. A problem stays shown here.
+export class NewMrHere {
+  init(_given, cx) {
+    this.overlay = props()?.overlay;
+    this.problem = null;
+    if (checking()) return;
+    const snap = { focused: focused(), panes: panes(), spaces: spaces() };
+    const loc = terminalLoc(snap) ?? fallbackLoc(snap);
+    if (!loc?.cwd) { this.problem = { error: "No folder to run git in", hint: "Focus a terminal in the repository first." }; return; }
+    cx.spawn(async (cx) => {
+      const repo = await detectRepo(loc.cwd, loc.machine, exec).catch((e) => ({ error: String(e?.message ?? e), hint: "" }));
+      if (repo.error) { this.problem = repo; cx.notify(); return; }
+      if (this.overlay) closeOverlay(this.overlay);
+      openNewMrDialog({ repo, loc });
+    });
+  }
+
+  render() {
+    const t = theme();
+    const close = () => { if (this.overlay) closeOverlay(this.overlay); };
+    return v_flex().id("new-mr-here").size_full().p(16).gap(8).bg(t.background).text_size(13).text_color(t.foreground)
+      .child(div().font_weight(600).child("New pull request"))
+      .child(div().text_color(this.problem ? t.ansi1 : t.dim).child(this.problem ? this.problem.error : "Finding the repository…"))
+      .when(Boolean(this.problem?.hint), (e) => e.child(div().text_size(12).text_color(t.dim).child(this.problem.hint)))
+      .when(Boolean(this.problem), (e) => e.child(h_flex().child(button(t, "new-mr-here-close", "Close", close))));
+  }
 }
 
 export class NewMrView {

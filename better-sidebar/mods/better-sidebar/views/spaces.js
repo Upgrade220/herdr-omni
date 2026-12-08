@@ -15,7 +15,9 @@ import {
   watchFolder,
   window,
   layout,
+  window as appWindow,
 } from "herdr";
+import { everyShown, windowShown } from "../shown.js";
 import { PRStatusObserver, prPlaceKey, prAppearance } from "../git/pr-status.js";
 import { spaceFolder, checkoutKey, readCheckout } from "../git/checkouts.js";
 import { loadSettings, duration } from "../settings.js";
@@ -96,10 +98,12 @@ export class Spaces {
       /* Ignore invalid saved UI state. */
     }
     this.refreshMachines(cx);
-    cx.timer.every(15000, (cx) => this.refreshMachines(cx));
+    const shown = () => windowShown(appWindow());
+    everyShown(cx, 15000, (cx) => this.refreshMachines(cx), shown);
     // `git status` walks the whole tree, on another machine a process there:
     // only when its answer could have changed (see `due`).
-    cx.timer.every(250, (cx) => this.checkNew(cx));
+    // Both wait while the window is off screen.
+    everyShown(cx, 250, (cx) => this.checkNew(cx), shown);
   }
 
   // Read the installed mod.json once; Herdr restarts the mod when it changes.

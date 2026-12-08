@@ -2,5 +2,32 @@
   "$schema": "./mod.schema.json",
   "version": "3.0.0",
   "place": "none",
-  "title": "Better Tabs"
+  "title": "Better Tabs",
+  "palette": [
+    {
+      "title": "Files panel",
+      "command": "better-tabs.button:files",
+      "words": "tree browse better-files"
+    },
+    {
+      "title": "Changes panel",
+      "command": "better-tabs.button:changes",
+      "words": "diff git status"
+    },
+    {
+      "title": "Git panel",
+      "command": "better-tabs.button:graph",
+      "words": "graph log branches git-graph"
+    },
+    {
+      "title": "CI panel",
+      "command": "better-tabs.button:ci",
+      "words": "pipelines actions runs jobs omni-forge"
+    },
+    {
+      "title": "PRs panel",
+      "command": "better-tabs.button:mrs",
+      "words": "pull merge requests MR review omni-forge"
+    }
+  ]
 }

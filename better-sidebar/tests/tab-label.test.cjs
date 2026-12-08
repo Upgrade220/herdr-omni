@@ -54,3 +54,12 @@ test("nothing to go on keeps Herdr's name", () => {
 test("a tab named after its program (the + menu names agent tabs so) still shows the title", () => {
   assert.equal(tabLabel(tab("Claude Code", true), [term({ title: "✳ Fix totals", program: claude })]), "Fix totals");
 });
+
+test("a pane someone named gives an unnamed tab that name, over its title", () => {
+  assert.equal(tabLabel(tab("1"), [term({ title: "✳ Fix totals", program: claude, name: "api work" })]), "api work");
+  assert.equal(tabLabel(tab("1"), [term({ title: "npm run dev", program: zsh, name: null })]), "npm run dev");
+});
+
+test("a named tab keeps its name even when its pane is named", () => {
+  assert.equal(tabLabel(tab("Backend", true), [term({ title: "x", program: zsh, name: "api work" })]), "Backend");
+});

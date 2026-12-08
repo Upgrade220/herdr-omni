@@ -164,14 +164,15 @@ test("commands dispatch, and other action types are refused", () => {
   assert.throws(() => h.execute({ type: "overlay", mod: "x" }), /Unknown/);
 });
 
-test("the button command runs a button by ID, and ignores unknown ones", () => {
+test("the button command runs a button by ID; an unknown one (a palette entry for a panel this layout lacks) says so", () => {
   const h = harness({
     buttons: [{ id: "x", action: { type: "command", name: "tab.new" } }],
   });
   h.tabs.command("button:missing");
-  assert.equal(h.calls.length, 0);
+  assert.equal(h.calls.length, 1);
+  assert.match(h.calls[0].notify.body, /no "missing" button/);
   h.tabs.command("button:x");
-  assert.equal(h.calls[0].name, "tab.new");
+  assert.equal(h.calls[1].name, "tab.new");
 });
 
 test("malformed local storage is harmless and per-space memory restores panels outside render", () => {
